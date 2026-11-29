@@ -29,8 +29,8 @@ Three collapsible drawers frame the central console, keeping the main workspace 
 vocal shaping is needed. Click any drawer tab to smoothly slide it open or closed. The window can be freely
 resized.  
 
-<img width="922" height="580" alt="Screenshot 2026-11-23 035326" src="https://github.com/user-attachments/assets/6debce8d-d2ba-4655-b8d7-6dffcc3ecca5" />
-<img width="1248" height="845" alt="Moonsong" src="https://github.com/user-attachments/assets/356df091-a490-486d-9d17-6a1543162248" />
+<img width="1042" height="640" alt="Moonsong" src="https://github.com/user-attachments/assets/411016ee-f6ff-400f-99dd-b95143a934f7" />
+<img width="1263" height="774" alt="Moonsong2" src="https://github.com/user-attachments/assets/15337d27-53fb-4528-bcfc-6f8b5600b806" />
 
 ## Installation
 Currently, Moonsong is released for Windows 10/11 only, but Mac and Linux releases are coming soon. To grab the latest prebuilt release, head to the [releases page.](https://github.com/akbrucke/Moonsong/releases) Included with the release download is a thorough user manual, a collection of presets, and installation instructions.
