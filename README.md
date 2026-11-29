@@ -3,24 +3,17 @@
 VST3 Vocal Delay &amp; Reverb Console using JUCE Framework, vibe-coded and then refined with a human touch
 
 ## Overview & Design Philosophy
-Moonsong is a dedicated vocal spatial workstation engineered to deliver lush, three-dimensional depth
-without clouding the lead vocal or cluttering the low-midrange of a dense mix. Rather than chaining
-separate dynamics, stereo wideners, delays, and reverbs across multiple insert slots, Moonsong
-integrates a complete vocal ambience chain inside a single focused interface.
+Moonsong is a dedicated vocal spatial workstation engineered to deliver lush, three-dimensional depth without clouding the lead vocal or cluttering the low-midrange of a dense mix. Rather than chaining separate dynamics, stereo wideners, delays, and reverbs across multiple insert slots, Moonsong integrates a complete vocal ambience chain inside a single focused interface.  
 
-Incoming audio is conditioned up front by an optical-style compressor and an optional stereo doubling
-stage (Eclipse Mode) before splitting into parallel Delay and Reverb engines. Independent high-pass,
-low-pass, broad-bell/high-shelf EQ, and saturation modules can be toggled either Pre-FX or Post-FX for
-each engine, while a post-FX stereo chorus adds further dimension.
+Incoming audio is conditioned up front by an optical-style compressor and an optional micro-detune/stereo doubling stage (Eclipse Mode) before splitting into parallel Delay and Reverb engines. Independent high-pass, low-pass, broad-bell/high-shelf EQ, and saturation modules can be toggled either Pre-FX or Post-FX for each engine, while a post-FX stereo chorus adds further dimension.  
 
-The plugin features a Mix control, so that it can be used either as a direct insert, or as a send effect.
+The plugin features a Mix control, so that it can be used either as a direct insert, or as a send effect.  
 
 ## Features
 Pre-FX Optical Compressor: Combines fast (60 ms) and slow (650 ms) release stages to keep
 breathy vocal phrases consistent as they enter the delay and reverb engines.
 
-Eclipse Mode Stereo Doubler: Positioned post-compression and pre-FX so the spatial engines react
-to a wide stereo image rather than a narrow mono center.
+Eclipse Mode: Applies 4-voice micro-pitch detuning and dimensional stereo doubling pre-FX.
 
 Mud-Free 8-Channel FDN Reverb: Uses 4 series all-pass diffusers feeding an 8-tank Householder
 feedback matrix with a built-in 135 Hz structural high-pass filter inside the tank loop to prevent low-mid
