@@ -102,10 +102,16 @@ Copy `Moonsong.vst3` into your system VST3 folder so your DAW can detect it.
 On Linux, this would be: `~/.vst3`  
 
 ## Changelog
+
+MOONSONG v1.1.5 (November 29th, 2026)  
+-Updated function of Eclipse control: it now functions as a 4-voice micro-detuning and stereo doubling effect  
+-Added a preset manager  
+-Minor graphical bugfixes  
+
 MOONSONG V1.10 (November 22 2026)  
 -Added a resizable window so that Multi-Tap controls can still be visible with all three drawers open  
 -Changed spacing of logo and subtitle from the left edge for a cleaner look  
 -Updated font rendering in preparation for cross-platform support  
 
-MOONSONG V1.00 (November 21 2026)  
+MOONSONG V1.00 (November 21st, 2026)  
 -Released  
