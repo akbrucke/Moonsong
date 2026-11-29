@@ -96,8 +96,33 @@ void MoonsongLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int
 
 void MoonsongLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
                                            float sliderPos, float, float,
-                                           juce::Slider::SliderStyle, juce::Slider&)
+                                           juce::Slider::SliderStyle style, juce::Slider&)
 {
+    if (style == juce::Slider::LinearHorizontal)
+    {
+        const float trackH = 6.0f;
+        const float cy = y + height * 0.5f;
+        const auto trackRect = juce::Rectangle<float> (static_cast<float> (x + 8), cy - trackH * 0.5f,
+                                                       static_cast<float> (width - 16), trackH);
+
+        g.setColour (MoonsongPalette::midnightDeep);
+        g.fillRoundedRectangle (trackRect, 3.0f);
+        g.setColour (MoonsongPalette::midnightBorder);
+        g.drawRoundedRectangle (trackRect, 3.0f, 1.0f);
+
+        const float clampedPos = juce::jlimit (trackRect.getX(), trackRect.getRight(), sliderPos);
+        const auto fillRect = trackRect.withRight (clampedPos);
+        g.setColour (MoonsongPalette::paleBlue);
+        g.fillRoundedRectangle (fillRect, 3.0f);
+
+        // Glowing moon orb thumb
+        g.setColour (MoonsongPalette::paleBlue.withAlpha (0.34f));
+        g.fillEllipse (clampedPos - 9.0f, cy - 9.0f, 18.0f, 18.0f);
+        g.setColour (MoonsongPalette::moonWhite);
+        g.fillEllipse (clampedPos - 5.5f, cy - 5.5f, 11.0f, 11.0f);
+        return;
+    }
+
     const float trackW = 6.0f;
     const float cx = x + width * 0.5f;
     const auto trackRect = juce::Rectangle<float> (cx - trackW * 0.5f, static_cast<float> (y + 6),
@@ -112,7 +137,6 @@ void MoonsongLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int
     g.setColour (MoonsongPalette::paleBlue);
     g.fillRoundedRectangle (fillRect, 3.0f);
 
-    // Glowing moon orb thumb
     g.setColour (MoonsongPalette::paleBlue.withAlpha (0.32f));
     g.fillEllipse (cx - 10.0f, sliderPos - 10.0f, 20.0f, 20.0f);
     g.setColour (MoonsongPalette::moonWhite);
@@ -141,9 +165,24 @@ void MoonsongLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height
 
 void MoonsongLookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
 {
-    label.setBounds (5, 0, box.getWidth() - 18, box.getHeight());
+    label.setBounds (6, 0, box.getWidth() - 20, box.getHeight());
     label.setFont (getInterFont (10.5f, true));
     label.setJustificationType (juce::Justification::centredLeft);
+}
+
+juce::Font MoonsongLookAndFeel::getComboBoxFont (juce::ComboBox&)
+{
+    return getInterFont (10.5f, true);
+}
+
+juce::Font MoonsongLookAndFeel::getPopupMenuFont()
+{
+    return getInterFont (11.5f, false);
+}
+
+juce::Font MoonsongLookAndFeel::getTextButtonFont (juce::TextButton&, int)
+{
+    return getInterFont (10.5f, true);
 }
 
 void MoonsongLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& button,
@@ -248,7 +287,6 @@ void MoonsongKnob::resized()
 MoonsongAudioProcessorEditor::MoonsongAudioProcessorEditor (MoonsongAudioProcessor& p)
     : AudioProcessorEditor (&p),
       audioProcessor (p),
-      mixKnob        (p.apvts, "mix",         "MIX",       "%",     MoonsongPalette::moonWhite, false),
       dlyTimeLKnob   (p.apvts, "dlyTimeL",    "TIME L",    "ms",    MoonsongPalette::moonWhite, false),
       dlyTimeRKnob   (p.apvts, "dlyTimeR",    "TIME R",    "ms",    MoonsongPalette::paleBlue,  false),
       dlyFeedbackKnob(p.apvts, "dlyFeedback", "FEEDBACK",  "%",     MoonsongPalette::paleBlue,  false),
@@ -276,8 +314,6 @@ MoonsongAudioProcessorEditor::MoonsongAudioProcessorEditor (MoonsongAudioProcess
       revSatKnob     (p.apvts, "revSat",      "SATURATE",  "%",     MoonsongPalette::paleBlue,  true)
 {
     setLookAndFeel (&moonsongLnf);
-
-    addAndMakeVisible (mixKnob);
 
     // Delay controls
     dlyModeBox.addItemList ({ "Ping-Pong", "Dual-Mono", "Mono" }, 1);
@@ -378,15 +414,79 @@ MoonsongAudioProcessorEditor::MoonsongAudioProcessorEditor (MoonsongAudioProcess
     revEqTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "revEqType", revEqTypeBox);
     addChildComponent (revEqTypeBox);
 
+    // Horizontal Mix Slider
+    mixSlider.setSliderStyle (juce::Slider::LinearHorizontal);
+    mixSlider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    mixSlider.onValueChange = [this]
+    {
+        mixValLabel.setText (juce::String (static_cast<int> (std::round (mixSlider.getValue()))) + "%",
+                             juce::dontSendNotification);
+    };
+    mixAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, "mix", mixSlider);
+    addAndMakeVisible (mixSlider);
+
+    mixNameLabel.setText ("MIX", juce::dontSendNotification);
+    mixNameLabel.setFont (MoonsongLookAndFeel::getInterFont (10.5f, true));
+    mixNameLabel.setColour (juce::Label::textColourId, MoonsongPalette::moonSilver);
+    mixNameLabel.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (mixNameLabel);
+
+    mixValLabel.setText ("100%", juce::dontSendNotification);
+    mixValLabel.setFont (MoonsongLookAndFeel::getInterFont (11.0f, true));
+    mixValLabel.setColour (juce::Label::textColourId, MoonsongPalette::moonWhite);
+    mixValLabel.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (mixValLabel);
+
+    // XML Preset Bar ([ < ] [ Preset Dropdown ] [ > ] [ SAVE ])
+    presetBox.setTextWhenNothingSelected ("Init / Custom");
+    presetBox.onChange = [this]
+    {
+        const int idx = presetBox.getSelectedItemIndex();
+        if (idx >= 0)
+        {
+            audioProcessor.presetManager.loadPreset (idx);
+            syncPresetBoxFromManager();
+            resized();
+            repaint();
+        }
+    };
+    addAndMakeVisible (presetBox);
+
+    for (auto* btn : { &prevPresetBtn, &nextPresetBtn, &savePresetBtn })
+    {
+        btn->setColour (juce::TextButton::buttonColourId, MoonsongPalette::midnightPanel);
+        btn->setColour (juce::TextButton::buttonOnColourId, MoonsongPalette::paleBlue.withAlpha (0.25f));
+        btn->setColour (juce::TextButton::textColourOffId, MoonsongPalette::moonWhite);
+        addAndMakeVisible (btn);
+    }
+
+    prevPresetBtn.onClick = [this]
+    {
+        audioProcessor.presetManager.loadPreviousPreset();
+        syncPresetBoxFromManager();
+        resized();
+        repaint();
+    };
+    nextPresetBtn.onClick = [this]
+    {
+        audioProcessor.presetManager.loadNextPreset();
+        syncPresetBoxFromManager();
+        resized();
+        repaint();
+    };
+    savePresetBtn.onClick = [this] { openSavePresetDialog(); };
+
+    syncPresetBoxFromManager();
+
     for (auto* k : { &dlyHpfKnob, &dlyLpfKnob, &dlyEqFreqKnob, &dlyEqGainKnob, &dlySatKnob,
                      &revHpfKnob, &revLpfKnob, &revEqFreqKnob, &revEqGainKnob, &revSatKnob })
     {
         addChildComponent (k);
     }
 
-    setResizable(true, true);
-    setResizeLimits(920, 520, 1600, 960);
-    setSize(1040, 580);
+    setResizable (true, true);
+    setResizeLimits (920, 520, 1600, 960);
+    setSize (1040, 580);
     updateVisibilityStates();
     startTimerHz (60);
 }
@@ -513,9 +613,24 @@ void MoonsongAudioProcessorEditor::resized()
 {
     auto b = getLocalBounds().reduced (10);
 
-    // Header strip
-    auto header = b.removeFromTop (44);
-    mixKnob.setBounds (header.removeFromRight (74));
+    // Header strip: Title on left, Preset Bar ([ < ] [ Dropdown ] [ > ] [ SAVE ]) in center-right, Mix Slider on far right
+    auto header = b.removeFromTop (36);
+
+    auto mixZone = header.removeFromRight (185);
+    mixNameLabel.setBounds (mixZone.removeFromLeft (30));
+    mixValLabel.setBounds  (mixZone.removeFromRight (40));
+    mixSlider.setBounds    (mixZone.reduced (2, 4));
+
+    header.removeFromRight (14);
+    auto presetZone = header.removeFromRight (250).reduced (0, 5);
+    prevPresetBtn.setBounds (presetZone.removeFromLeft (22));
+    presetZone.removeFromLeft (3);
+    savePresetBtn.setBounds (presetZone.removeFromRight (46));
+    presetZone.removeFromRight (4);
+    nextPresetBtn.setBounds (presetZone.removeFromRight (22));
+    presetZone.removeFromRight (3);
+    presetBox.setBounds     (presetZone);
+
     b.removeFromTop (6);
 
     // Bottom Drawer + Tab
@@ -712,7 +827,7 @@ void MoonsongAudioProcessorEditor::drawDrawerTab (juce::Graphics& g, juce::Recta
     g.drawRoundedRectangle (b, 5.0f, 1.0f);
 
     g.setColour (isOpen ? MoonsongPalette::moonWhite : MoonsongPalette::moonSilver);
-    g.setFont (MoonsongLookAndFeel::getInterFont (9.5, true));
+    g.setFont (MoonsongLookAndFeel::getInterFont (9.5f, true));
 
     if (vertical)
     {
@@ -838,7 +953,7 @@ void MoonsongAudioProcessorEditor::paint (juce::Graphics& g)
 
     // Header
     auto header = getLocalBounds().reduced (10).removeFromTop (44);
-    header.removeFromLeft(28);
+    header.removeFromLeft (28);
     g.setColour (MoonsongPalette::moonWhite);
     g.setFont (MoonsongLookAndFeel::getGaramondFont (21.0f, true));
     g.drawText ("MOONSONG", header.removeFromLeft (145), juce::Justification::centredLeft);
@@ -940,4 +1055,47 @@ void MoonsongAudioProcessorEditor::paint (juce::Graphics& g)
                             static_cast<float> (bottomDrawerArea.getY() + 8),
                             static_cast<float> (bottomDrawerArea.getBottom() - 8));
     }
+}
+
+void MoonsongAudioProcessorEditor::syncPresetBoxFromManager()
+{
+    auto& pm = audioProcessor.presetManager;
+    pm.refreshPresetList();
+
+    presetBox.clear (juce::dontSendNotification);
+    const int count = pm.getNumPresets();
+    for (int i = 0; i < count; ++i)
+        presetBox.addItem (pm.getPresetName (i), i + 1);
+
+    const int currentIdx = pm.getCurrentPresetIndex();
+    if (currentIdx >= 0)
+        presetBox.setSelectedId (currentIdx + 1, juce::dontSendNotification);
+    else
+        presetBox.setText (pm.getCurrentPresetName(), juce::dontSendNotification);
+}
+
+void MoonsongAudioProcessorEditor::openSavePresetDialog()
+{
+    auto* dialog = new juce::AlertWindow ("Save Moonsong Preset",
+                                          "Enter a name for this vocal preset:",
+                                          juce::MessageBoxIconType::NoIcon);
+    const auto currentName = audioProcessor.presetManager.getCurrentPresetName();
+    dialog->addTextEditor ("presetName", currentName != "Init / Custom" ? currentName : "Lush Vocal Hall");
+    dialog->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create (
+        [this, dialog] (int result)
+        {
+            std::unique_ptr<juce::AlertWindow> cleanup (dialog);
+            if (result == 1)
+            {
+                const auto rawName = dialog->getTextEditorContents ("presetName").trim();
+                if (rawName.isNotEmpty())
+                {
+                    audioProcessor.presetManager.savePreset (rawName);
+                    syncPresetBoxFromManager();
+                }
+            }
+        }), true);
 }

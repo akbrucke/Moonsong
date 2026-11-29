@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
+#include "PresetManager.h"
 #include <array>
 #include <atomic>
 
@@ -36,6 +37,7 @@ public:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState apvts;
+    PresetManager presetManager;
 
     // Telemetry for UI
     std::atomic<float> meterInDb  { -100.0f };
@@ -50,11 +52,14 @@ private:
     float optoEnvSlow = 0.0f;
     float optoGrDb    = 0.0f;
 
-    // 2. Eclipse Mode Stereo Doubler (Post-Comp, Pre-FX)
-    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> eclipseDelayL { 4800 };
-    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> eclipseDelayR { 4800 };
-    double eclipsePhaseL = 0.0;
-    double eclipsePhaseR = 0.25;
+    // 2. Eclipse Mode 4-Voice Micro-Pitch & Dimension Doubler (Post-Comp, Pre-FX)
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> eclipseDelayL { 9600 };
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> eclipseDelayR { 9600 };
+    double eclipsePhase1 = 0.0;
+    double eclipsePhase2 = 0.33;
+    double eclipsePhase3 = 0.66;
+    float  eclipseHpStateL = 0.0f;
+    float  eclipseHpStateR = 0.0f;
 
     // 3. Tone + Saturation Chain (Dual-instantiated for clean Pre/Post routing)
     struct ToneSatChain

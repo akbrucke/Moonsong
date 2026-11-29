@@ -14,7 +14,8 @@ MoonsongAudioProcessor::MoonsongAudioProcessor()
     : AudioProcessor (BusesProperties()
                         .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                         .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
+      apvts (*this, nullptr, "PARAMETERS", createParameterLayout()),
+      presetManager (apvts)
 {
 }
 
@@ -281,8 +282,9 @@ void MoonsongAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlo
 
     eclipseDelayL.prepare (monoSpec); eclipseDelayL.reset();
     eclipseDelayR.prepare (monoSpec); eclipseDelayR.reset();
-    eclipsePhaseL = 0.0;
-    eclipsePhaseR = 0.25;
+    eclipsePhase1 = 0.0;
+    eclipsePhase2 = 0.33;
+    eclipsePhase3 = 0.66;
 
     dlyLineL.prepare (monoSpec);     dlyLineL.reset();
     dlyLineR.prepare (monoSpec);     dlyLineR.reset();
@@ -327,6 +329,10 @@ void MoonsongAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     juce::ScopedNoDenormals noDenormals;
     const int numInCh    = buffer.getNumChannels();
     const int numSamples = buffer.getNumSamples();
+    const float eclipseHpCoeff = std::exp (-2.0f * juce::MathConstants<float>::pi * 160.0f / static_cast<float> (currentSampleRate));
+    const double eclipseInc1 = 0.41 / currentSampleRate;
+    const double eclipseInc2 = 0.67 / currentSampleRate;
+    const double eclipseInc3 = 0.93 / currentSampleRate;
     if (numInCh == 0 || numSamples == 0)
         return;
 
@@ -448,8 +454,6 @@ void MoonsongAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     const float optoRelS = std::exp (-1.0f / (0.650f * static_cast<float> (currentSampleRate)));
     const float optoThreshDb = -6.0f - compPeak * 34.0f; // -6 dB down to -40 dB
 
-    const double eclipseIncL = 0.37 / currentSampleRate;
-    const double eclipseIncR = 0.43 / currentSampleRate;
     const double chorusInc   = static_cast<double> (chorusRate) / currentSampleRate;
     const double revModInc   = 0.55 / currentSampleRate;
 
@@ -502,28 +506,41 @@ void MoonsongAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
             optoGrDb *= 0.95f;
         }
 
-        // 2. Eclipse Mode Stereo Doubler (Post-Comp, Pre-FX)
+        // 2. Eclipse Mode 4-Voice Micro-Pitch & Dimension Doubler (Post-Comp, Pre-FX)
         const float ecl = eclipseSmoothed.getNextValue();
-        eclipseDelayL.pushSample (0, fxInL);
-        eclipseDelayR.pushSample (0, fxInR);
 
-        const float modL = static_cast<float> (std::sin (eclipsePhaseL * juce::MathConstants<double>::twoPi));
-        const float modR = static_cast<float> (std::sin (eclipsePhaseR * juce::MathConstants<double>::twoPi));
-        eclipsePhaseL += eclipseIncL; if (eclipsePhaseL >= 1.0) eclipsePhaseL -= 1.0;
-        eclipsePhaseR += eclipseIncR; if (eclipsePhaseR >= 1.0) eclipsePhaseR -= 1.0;
+        // Anchor vocal low-end in center; double 160 Hz+ into wide 3D stereo
+        eclipseHpStateL = eclipseHpCoeff * eclipseHpStateL + (1.0f - eclipseHpCoeff) * fxInL;
+        eclipseHpStateR = eclipseHpCoeff * eclipseHpStateR + (1.0f - eclipseHpCoeff) * fxInR;
+        const float eclSrcL = fxInL - eclipseHpStateL;
+        const float eclSrcR = fxInR - eclipseHpStateR;
+
+        eclipseDelayL.pushSample (0, eclSrcL);
+        eclipseDelayR.pushSample (0, eclSrcR);
+
+        const float m1 = static_cast<float> (std::sin (eclipsePhase1 * juce::MathConstants<double>::twoPi));
+        const float m2 = static_cast<float> (std::sin (eclipsePhase2 * juce::MathConstants<double>::twoPi));
+        const float m3 = static_cast<float> (std::sin (eclipsePhase3 * juce::MathConstants<double>::twoPi));
+        eclipsePhase1 += eclipseInc1; if (eclipsePhase1 >= 1.0) eclipsePhase1 -= 1.0;
+        eclipsePhase2 += eclipseInc2; if (eclipsePhase2 >= 1.0) eclipsePhase2 -= 1.0;
+        eclipsePhase3 += eclipseInc3; if (eclipsePhase3 >= 1.0) eclipsePhase3 -= 1.0;
 
         if (ecl > 0.001f)
         {
-            const float dSmpL = ((11.0f + 2.8f * modL) * 0.001f) * static_cast<float> (currentSampleRate);
-            const float dSmpR = ((21.0f + 3.4f * modR) * 0.001f) * static_cast<float> (currentSampleRate);
-            const float dblL = eclipseDelayL.popSample (0, dSmpL);
-            const float dblR = eclipseDelayR.popSample (0, dSmpR);
+            const float srMs = 0.001f * static_cast<float> (currentSampleRate);
+            // 4 staggered, oppositely modulated voices for rich H3000/Dimension-style spread
+            const float vL1 = eclipseDelayL.popSample (0, (13.5f + 3.6f * m1) * srMs);
+            const float vR1 = eclipseDelayR.popSample (0, (17.2f - 3.6f * m1) * srMs);
+            const float vL2 = eclipseDelayR.popSample (0, (26.4f + 4.8f * m2) * srMs);
+            const float vR2 = eclipseDelayL.popSample (0, (31.8f + 4.8f * m3) * srMs);
 
-            // Subtle stereo spread + Haas doubling
-            const float wideL = 0.72f * fxInL + 0.58f * dblR - 0.15f * dblL;
-            const float wideR = 0.72f * fxInR + 0.58f * dblL - 0.15f * dblR;
-            fxInL = fxInL + ecl * (wideL - fxInL);
-            fxInR = fxInR + ecl * (wideR - fxInR);
+            const float doubleWetL = 0.52f * (vL1 + 0.425f * vL2 - 0.35f * vR1);
+            const float doubleWetR = 0.52f * (vR1 + 0.425f * vR2 - 0.35f * vL1);
+
+            // Smooth perceptual curve so 25-50% is immediately lush and 100% is huge
+            const float eclGain = std::sqrt (ecl) * 0.88f;
+            fxInL += eclGain * doubleWetL;
+            fxInR += eclGain * doubleWetR;
         }
 
         // 3. Delay Path
@@ -724,6 +741,7 @@ juce::AudioProcessorEditor* MoonsongAudioProcessor::createEditor()
 void MoonsongAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty ("presetName", presetManager.getCurrentPresetName(), nullptr);
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
@@ -732,7 +750,13 @@ void MoonsongAudioProcessor::setStateInformation (const void* data, int sizeInBy
 {
     std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName (apvts.state.getType()))
-        apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+    {
+        auto tree = juce::ValueTree::fromXml (*xmlState);
+        const auto savedPresetName = tree.getProperty ("presetName", "Init / Custom").toString();
+        apvts.replaceState (tree);
+        presetManager.refreshPresetList();
+        presetManager.setCurrentPresetName (savedPresetName);
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

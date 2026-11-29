@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Moonsong VERSION 1.0.0)
+project(Moonsong VERSION 1.1.5)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,6 +36,7 @@ juce_add_binary_data(PluginAssets
 )
 
 target_sources(Moonsong PRIVATE
+    PresetManager.h
     PluginProcessor.h
     PluginProcessor.cpp
     PluginEditor.h

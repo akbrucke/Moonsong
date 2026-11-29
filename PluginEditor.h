@@ -6,14 +6,13 @@
 #include <array>
 
 class MoonsongLookAndFeel : public juce::LookAndFeel_V4
-
 {
 public:
     MoonsongLookAndFeel();
 
     static juce::Font getGaramondFont (float height, bool isBold = false);
-    static juce::Font getInterFont (float height, bool isBold = false);
-    
+    static juce::Font getInterFont    (float height, bool isBold = false);
+
     void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                            float sliderPosProportional, float rotaryStartAngle,
                            float rotaryEndAngle, juce::Slider& slider) override;
@@ -27,6 +26,10 @@ public:
                        juce::ComboBox& box) override;
 
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override;
+
+    juce::Font getComboBoxFont (juce::ComboBox& box) override;
+    juce::Font getPopupMenuFont() override;
+    juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
 
     void drawToggleButton (juce::Graphics& g, juce::ToggleButton& button,
                            bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
@@ -85,8 +88,16 @@ private:
     juce::Rectangle<int> rightTabBounds;
     juce::Rectangle<int> bottomTabBounds;
 
-    // Header / Global
-    MoonsongKnob mixKnob;
+    // Header: Preset Manager & Horizontal Mix Slider
+    juce::ComboBox presetBox;
+    juce::TextButton prevPresetBtn { "<" };
+    juce::TextButton nextPresetBtn { ">" };
+    juce::TextButton savePresetBtn { "SAVE" };
+
+    juce::Slider mixSlider;
+    juce::Label  mixNameLabel;
+    juce::Label  mixValLabel;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> mixAtt;
 
     // Central Delay Section (Standard vs Multi-Tap Morph)
     juce::ComboBox dlyModeBox;
@@ -106,6 +117,9 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> dlyDivRAtt;
     MoonsongKnob dlyFeedbackKnob;
     MoonsongKnob dlyLevelKnob;
+
+    void syncPresetBoxFromManager();
+    void openSavePresetDialog();
 
     // 5-Tap Multi-Tap Matrix Controls
     struct TapControls
