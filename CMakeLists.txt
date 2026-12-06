@@ -24,11 +24,11 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE clap_juce_extensions)
 
 if(WIN32)
-    set(MOONSONG_JUCE_FORMATS VST3 STANDALONE)
+    set(MOONSONG_JUCE_FORMATS VST3)
     set(MOONSONG_BUILD_CLAP TRUE)
 elseif(APPLE)
     set(MOONSONG_JUCE_FORMATS VST3 AU)
-    set(MOONSONG_BUILD_CLAP FALSE)
+    set(MOONSONG_BUILD_CLAP TRUE)
 else() # Linux
     set(MOONSONG_JUCE_FORMATS "")
     set(MOONSONG_BUILD_CLAP TRUE)
