@@ -3,6 +3,7 @@ project(Moonsong VERSION 1.1.5)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_COLOR_DIAGNOSTICS ON)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -11,7 +12,27 @@ FetchContent_Declare(
     GIT_TAG        9.0.5
     GIT_SHALLOW    TRUE
 )
-FetchContent_MakeAvailable(JUCE)
+
+include(FetchContent)
+FetchContent_Declare(
+    clap_juce_extensions
+    GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
+    GIT_TAG        main
+    GIT_SHALLOW    TRUE
+)
+
+FetchContent_MakeAvailable(JUCE clap_juce_extensions)
+
+if(WIN32)
+    set(MOONSONG_JUCE_FORMATS VST3 STANDALONE)
+    set(MOONSONG_BUILD_CLAP TRUE)
+elseif(APPLE)
+    set(MOONSONG_JUCE_FORMATS VST3 AU)
+    set(MOONSONG_BUILD_CLAP FALSE)
+else() # Linux
+    set(MOONSONG_JUCE_FORMATS "")
+    set(MOONSONG_BUILD_CLAP TRUE)
+endif()
 
 juce_add_plugin(Moonsong
     COMPANY_NAME "Hanging Puppet Audio"
@@ -25,7 +46,7 @@ juce_add_plugin(Moonsong
     COPY_PLUGIN_AFTER_BUILD FALSE
     PLUGIN_MANUFACTURER_CODE HpAu
     PLUGIN_CODE Mnsg
-    FORMATS VST3
+    FORMATS ${MOONSONG_JUCE_FORMATS}
     PRODUCT_NAME "Moonsong"
 )
 
@@ -57,4 +78,10 @@ PUBLIC
     juce::juce_recommended_config_flags
     juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags
+)
+
+clap_juce_extensions_plugin(
+    TARGET Moonsong
+    CLAP_ID "com.hangingpuppetaudio.moonsong"
+    CLAP_FEATURES audio-effect delay reverb
 )
